@@ -1,8 +1,13 @@
 {
   "ExpandedNodes": [
     "",
-    "\\admin"
+    "\\admin",
+    "\\admin\\js",
+    "\\assets",
+    "\\assets\\js",
+    "\\assets\\js\\config",
+    "\\assets\\js\\services"
   ],
-  "SelectedNode": "\\admin\\index.html",
+  "SelectedNode": "\\assets\\js\\services\\cloudinary-service.js",
   "PreviewInSolutionExplorer": false
 }

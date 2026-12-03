@@ -1,8 +1,23 @@
 /**
- * Júlia Rubio Portfolio CMS - Portfolio Data Layer
- * Handles loading published projects from Supabase with instant local fallback
- * from data/legacy-projects.json.
+ * Júlia Rubio Portfolio CMS — Camada de Dados do Portfólio Público
+ * Carrega projetos publicados a partir do Cloud Firestore (Firebase),
+ * com cache local instantâneo e fallback automático para data/legacy-projects.json.
  */
+
+import { isFirebaseConfigured } from "./config/firebase-config.js";
+import { listPublishedProjects } from "./services/project-service.js";
+import {
+  resolveMediaPath,
+  getOptimizedCloudinaryUrl
+} from "./services/cloudinary-service.js";
+
+const CACHE_KEY = "jr_portfolio_cache_v3";
+const LEGACY_CACHE_KEY = "jr_portfolio_cache_v2";
+
+// Limpa cache antigo do Supabase se existir
+try {
+  localStorage.removeItem(LEGACY_CACHE_KEY);
+} catch (_) {}
 
 const PortfolioData = {
   projects: [],
@@ -10,14 +25,14 @@ const PortfolioData = {
   featuredSlugs: [],
   categories: [],
   isLoaded: false,
-  source: "initial", // "supabase" | "legacy-json" | "inline"
+  source: "initial", // "firestore" | "cache" | "legacy-json" | "inline"
 
   /**
-   * Attempts to load cached projects from localStorage for instantaneous 0ms render.
+   * Tenta carregar projetos em cache no localStorage para renderização instantânea.
    */
   loadFromCache() {
     try {
-      const cached = localStorage.getItem("jr_portfolio_cache_v2");
+      const cached = localStorage.getItem(CACHE_KEY);
       if (cached) {
         const parsed = JSON.parse(cached);
         if (Array.isArray(parsed) && parsed.length > 0) {
@@ -28,51 +43,53 @@ const PortfolioData = {
         }
       }
     } catch (e) {
-      console.warn("[CMS] Cache load error:", e);
+      console.warn("[CMS] Erro ao ler cache local:", e);
     }
     return false;
   },
 
   /**
-   * Initializes data fetching.
-   * Calls onReady callback when finished.
+   * Inicializa a busca de dados publicados.
+   * Prioridade: 1) Cache instantâneo -> 2) Cloud Firestore -> 3) data/legacy-projects.json -> 4) Backup inline.
+   *
+   * @param {(data: typeof PortfolioData) => void} [onReady]
    */
   async init(onReady) {
     let loaded = false;
 
-    // 0. Instant render from local cache if not already loaded
-    if (!this.isLoaded) {
-      this.loadFromCache();
+    // 0. Renderização instantânea via cache local, caso exista
+    if (!this.isLoaded && this.loadFromCache()) {
+      document.dispatchEvent(
+        new CustomEvent("cms:data-loaded", {
+          detail: {
+            source: this.source,
+            projectsCount: this.projects.length,
+            featuredCount: this.featuredSlugs.length
+          }
+        })
+      );
     }
 
-    // 1. Fetch live data from Supabase
-    if (typeof isSupabaseConfigured === "function" && isSupabaseConfigured()) {
+    // 1. Busca dados publicados diretamente do Cloud Firestore
+    if (isFirebaseConfigured()) {
       try {
-        const client = getSupabase();
-        if (client) {
-          const { data: dbProjects, error } = await client
-            .from("projects")
-            .select("*")
-            .eq("status", "published")
-            .order("display_order", { ascending: true });
-
-          if (!error && Array.isArray(dbProjects) && dbProjects.length > 0) {
-            this.processProjects(dbProjects);
-            this.source = "supabase";
-            this.isLoaded = true;
-            loaded = true;
-            try {
-              localStorage.setItem("jr_portfolio_cache_v2", JSON.stringify(dbProjects));
-            } catch (_) {}
-            console.log(`[CMS] Loaded ${dbProjects.length} projects from Supabase.`);
-          }
+        const dbProjects = await listPublishedProjects();
+        if (Array.isArray(dbProjects) && dbProjects.length > 0) {
+          this.processProjects(dbProjects);
+          this.source = "firestore";
+          this.isLoaded = true;
+          loaded = true;
+          try {
+            localStorage.setItem(CACHE_KEY, JSON.stringify(dbProjects));
+          } catch (_) {}
+          console.log(`[CMS] ${dbProjects.length} projeto(s) carregado(s) do Cloud Firestore.`);
         }
       } catch (err) {
-        console.warn("[CMS] Supabase fetch failed:", err.message);
+        console.warn("[CMS] Falha ao consultar Firestore:", err?.message || err);
       }
     }
 
-    // 2. If Supabase didn't load and no cache exists, try local JSON fallback
+    // 2. Fallback automático para JSON local caso Firestore não esteja configurado ou retorne vazio
     if (!loaded && !this.isLoaded) {
       try {
         const isInAdmin = window.location.pathname.includes("/admin");
@@ -86,41 +103,46 @@ const PortfolioData = {
             this.source = "legacy-json";
             this.isLoaded = true;
             loaded = true;
-            console.log(`[CMS] Loaded ${legacy.projects.length} projects from local JSON fallback.`);
+            console.log(
+              `[CMS] ${legacy.projects.length} projeto(s) carregado(s) do fallback JSON local.`
+            );
           }
         }
       } catch (err) {
-        console.warn("[CMS] Local JSON fetch failed:", err.message);
+        console.warn("[CMS] Falha ao carregar fallback JSON local:", err?.message || err);
       }
     }
 
-    // 3. If neither loaded, use inline legacy fallback if available
-    if (!loaded && window.__INLINE_PROJECTS__) {
+    // 3. Fallback inline de emergência, caso exista
+    if (!loaded && !this.isLoaded && window.__INLINE_PROJECTS__) {
       this.projects = window.__INLINE_PROJECTS__;
       this.procMap = window.__INLINE_PROC__ || {};
       this.featuredSlugs = window.__INLINE_FEATURED__ || [];
       this.source = "inline";
       this.isLoaded = true;
-      console.log("[CMS] Loaded from inline backup data.");
+      console.log("[CMS] Carregado a partir do backup inline.");
     }
 
     if (typeof onReady === "function") {
       onReady(this);
     }
 
-    document.dispatchEvent(new CustomEvent("cms:data-loaded", {
-      detail: {
-        source: this.source,
-        projectsCount: this.projects.length,
-        featuredCount: this.featuredSlugs.length
-      }
-    }));
+    document.dispatchEvent(
+      new CustomEvent("cms:data-loaded", {
+        detail: {
+          source: this.source,
+          projectsCount: this.projects.length,
+          featuredCount: this.featuredSlugs.length
+        }
+      })
+    );
 
     return this;
   },
 
   /**
-   * Normalizes database / JSON records into the structure expected by the portfolio renderer.
+   * Normaliza registros do Firestore ou JSON para a estrutura esperada pelo renderizador do portfólio.
+   * Mantém compatibilidade integral com `index.html`.
    */
   processProjects(rawList) {
     this.projects = [];
@@ -128,22 +150,23 @@ const PortfolioData = {
     const featuredItems = [];
 
     rawList.forEach((raw, index) => {
-      // Normalize media array into [[type, url, ...]] format expected by legacy renderer
+      // Normaliza array de mídias (suporta objetos do Firestore e tuplas legadas)
       const mediaTuples = [];
       if (Array.isArray(raw.media)) {
-        raw.media.forEach(m => {
+        raw.media.forEach((m) => {
           if (Array.isArray(m)) {
-            // Already a tuple [type, url, extra]
             const resolvedUrl = resolveMediaPath(m[1]);
-            const resolvedExtra = (m[0] === "v" && m[2]) ? resolveMediaPath(m[2]) : m[2];
+            const resolvedExtra = m[0] === "v" && m[2] ? resolveMediaPath(m[2]) : m[2];
             mediaTuples.push([m[0], resolvedUrl, resolvedExtra]);
           } else if (m && typeof m === "object") {
-            // Object format { type, url, poster, scrollPct }
             const resolvedUrl = resolveMediaPath(m.url);
+            if (!resolvedUrl) return;
             if (m.type === "w") {
               mediaTuples.push(["w", resolvedUrl, m.scrollPct || 50]);
             } else if (m.type === "v") {
-              const videoUrl = resolvedUrl.startsWith("http") ? resolvedUrl : resolvedUrl.replace(/\.mp4$/i, "");
+              const videoUrl = resolvedUrl.startsWith("http")
+                ? resolvedUrl
+                : resolvedUrl.replace(/\.mp4$/i, "");
               mediaTuples.push(["v", videoUrl, m.poster ? resolveMediaPath(m.poster) : ""]);
             } else {
               mediaTuples.push(["i", resolvedUrl]);
@@ -152,37 +175,42 @@ const PortfolioData = {
         });
       }
 
-      // Determine cover path (never pick an .mp4 stream as an <img> cover)
+      // Determina URL de capa (sempre evita stream de vídeo direto em <img>)
       let coverResolved = "";
-      const isVideoUrl = u => /\.(mp4|webm)(\?.*)?$/i.test(u || "");
+      const isVideoUrl = (u) => /\.(mp4|webm)(\?.*)?$/i.test(u || "");
       if (raw.cover_url && !isVideoUrl(raw.cover_url)) {
         coverResolved = resolveMediaPath(raw.cover_url);
       } else if (mediaTuples.length > 0) {
-        const firstImg = mediaTuples.find(m => (m[0] === "i" || m[0] === "w") && m[1]);
+        const firstImg = mediaTuples.find((m) => (m[0] === "i" || m[0] === "w") && m[1]);
         if (firstImg) {
           coverResolved = firstImg[1];
         } else {
-          const firstVid = mediaTuples.find(m => m[0] === "v");
+          const firstVid = mediaTuples.find((m) => m[0] === "v");
           if (firstVid) {
-            coverResolved = firstVid[2] || (firstVid[1] && !firstVid[1].startsWith("http") ? firstVid[1].replace(/\.mp4$/i, "") + ".webp" : "");
+            coverResolved =
+              firstVid[2] ||
+              (firstVid[1] && !firstVid[1].startsWith("http")
+                ? firstVid[1].replace(/\.mp4$/i, "") + ".webp"
+                : "");
           }
         }
       }
 
-      // Legacy numeric ID (keep null for new CMS projects so it never collides with p1_0..p84_0)
       const idVal = raw.legacy_id || null;
-
-      const hasExplicitFeaturedOrder = raw.featured_order !== null && raw.featured_order !== undefined && raw.featured_order !== "";
+      const hasExplicitFeaturedOrder =
+        raw.featured_order !== null &&
+        raw.featured_order !== undefined &&
+        raw.featured_order !== "";
       const featuredOrderVal = hasExplicitFeaturedOrder ? Number(raw.featured_order) : 999;
 
-      // Compute matching cover index in mediaTuples
       let coverIdx = 0;
       if (coverResolved && mediaTuples.length > 0) {
-        const found = mediaTuples.findIndex(m => m[1] === coverResolved || (m[0] === "v" && m[2] === coverResolved));
+        const found = mediaTuples.findIndex(
+          (m) => m[1] === coverResolved || (m[0] === "v" && m[2] === coverResolved)
+        );
         if (found >= 0) coverIdx = found;
       }
 
-      // Construct normalized project object compatible with all index.html functions
       const proj = {
         id: idVal,
         uuid: raw.id || null,
@@ -206,7 +234,6 @@ const PortfolioData = {
 
       this.projects.push(proj);
 
-      // Collect featured items
       if (proj.featured) {
         featuredItems.push({
           slug: proj.slug,
@@ -214,11 +241,10 @@ const PortfolioData = {
         });
       }
 
-      // Creative process (PROC) - only populate if it has real content
       if (raw.proc && typeof raw.proc === "object") {
         const procItem = { ...raw.proc };
         if (Array.isArray(procItem.bb)) {
-          procItem.bb = procItem.bb.filter(Boolean).map(b => resolveMediaPath(b));
+          procItem.bb = procItem.bb.filter(Boolean).map((b) => resolveMediaPath(b));
         }
         const hasBlocks = Array.isArray(procItem.blocks) && procItem.blocks.length > 0;
         const hasBb = Array.isArray(procItem.bb) && procItem.bb.length > 0;
@@ -229,33 +255,31 @@ const PortfolioData = {
       }
     });
 
-    // Sort featured items by featured_order
     featuredItems.sort((a, b) => a.order - b.order);
-    this.featuredSlugs = featuredItems.map(f => f.slug);
+    this.featuredSlugs = featuredItems.map((f) => f.slug);
   },
 
-  /**
-   * Helper to get project by slug.
-   */
   getBySlug(slug) {
-    return this.projects.find(p => p.slug === slug) || null;
+    return this.projects.find((p) => p.slug === slug) || null;
   },
 
-  /**
-   * Helper to get featured project objects.
-   */
   getFeatured() {
-    return this.featuredSlugs
-      .map(s => this.getBySlug(s))
-      .filter(Boolean);
+    return this.featuredSlugs.map((s) => this.getBySlug(s)).filter(Boolean);
   },
 
-  /**
-   * Helper to get all projects suitable for hero display.
-   */
   getHeroProjects() {
     return this.projects;
   }
 };
 
+// Expõe no escopo global para integração com index.html
+window.resolveMediaPath = resolveMediaPath;
+window.getOptimizedCloudinaryUrl = getOptimizedCloudinaryUrl;
 window.PortfolioData = PortfolioData;
+
+// Auto-inicializa no portfólio público assim que o módulo carregar
+if (!window.location.pathname.includes("/admin")) {
+  PortfolioData.init();
+}
+
+export { PortfolioData, CACHE_KEY };

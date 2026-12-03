@@ -12,7 +12,15 @@ http.createServer((req, res) => {
   if (file !== root && !file.startsWith(root + path.sep)) { res.writeHead(403); res.end(); return; }
   fs.stat(file, (err, stat) => {
     if (err) { res.writeHead(404); res.end('Not found'); return; }
-    if (stat.isDirectory()) file = path.join(file, 'index.html');
+    if (stat.isDirectory()) {
+      if (!pathname.endsWith('/')) {
+        const search = new URL(req.url, 'http://localhost').search || '';
+        res.writeHead(301, { Location: pathname + '/' + search });
+        res.end();
+        return;
+      }
+      file = path.join(file, 'index.html');
+    }
     fs.stat(file, (fileErr, fileStat) => {
       if (fileErr || !fileStat.isFile()) { res.writeHead(404); res.end('Not found'); return; }
       const headers = { 'Content-Type': mime[path.extname(file).toLowerCase()] || 'application/octet-stream', 'Accept-Ranges':'bytes' };

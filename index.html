@@ -32,10 +32,8 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin="">
 <link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@400;500;700;800;900&family=DM+Mono:wght@400;500&family=Space+Grotesk:wght@400;500;600;700&family=DM+Sans:wght@400;500;700&display=swap" rel="stylesheet">
 <link href="assets/css/google-fonts.css" rel="stylesheet">
-<!-- Supabase JS SDK v2 & Data Layer -->
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="assets/js/supabase-client.js"></script>
-<script src="assets/js/portfolio-data.js"></script>
+<!-- Firebase Modular Data Layer (ES Module) -->
+<script type="module" src="assets/js/portfolio-data.js"></script>
 <style>
 :root{
   --cream:#F8F7F3; --paper:#FCFBF8; --ink:#171717; --mute:#6d6a63;
@@ -86,12 +84,18 @@ nav{display:flex;align-items:center;justify-content:space-between;height:72px;ga
 /* HERO A — moving mosaic */
 .heroA{position:relative;height:100svh;min-height:560px;background:var(--ink);overflow:hidden;display:flex;flex-direction:column;gap:6px;padding:6px 0}
 .row{flex:1;min-height:0;overflow:hidden}
-.row .trk{display:flex;gap:6px;height:100%;width:max-content;animation:slide var(--d,60s) linear infinite}
+.row .trk{display:flex;gap:6px;height:100%;width:max-content;will-change:transform;animation:slide var(--d,60s) linear infinite}
+.heroA.is-skeleton .row .trk{animation:none}
 .row.rev .trk{animation-direction:reverse}
-.row .tl{display:block;height:100%;border-radius:8px;overflow:hidden;flex:none;background:#2a2a2a;text-decoration:none;cursor:pointer;transition:filter .25s ease,transform .25s ease}
+.row .tl{display:block;height:100%;border-radius:8px;overflow:hidden;flex:none;background:linear-gradient(90deg,#232220 25%,#2e2c29 50%,#232220 75%);background-size:200% 100%;animation:pubShimmer 1.45s ease-in-out infinite;text-decoration:none;cursor:pointer;transition:filter .25s ease,transform .25s ease}
+.row .tl.is-loaded{background:#22211f;animation:none}
+.row .tl.sk-tile{pointer-events:none;cursor:default}
 .row .tl:hover{filter:brightness(1.08);transform:scale(1.015);z-index:2}
 .row .tl img,.row .tl video{width:100%;height:100%;object-fit:cover;display:block}
+.row .tl img{opacity:0;transition:opacity .42s ease}
+.row .tl.is-loaded img{opacity:1}
 @keyframes slide{to{transform:translateX(-50%)}}
+@keyframes pubShimmer{0%{background-position:200% 0}100%{background-position:-200% 0}}
 /* HERO A - Bottom Bar: Júlia Rubio ---- Designer Gráfica */
 .heroA .name {
   position: absolute;
@@ -253,9 +257,18 @@ section{padding:120px 0}
   .filters button{height:32px;padding:0 14px;font-size:12.5px}
 }
 .proj{display:block;text-decoration:none}
-.proj .thumb{position:relative;aspect-ratio:4/5;border-radius:10px;overflow:hidden;background:#ECEAE4}
-.proj img{width:100%;height:100%;object-fit:cover;transition:transform .8s cubic-bezier(.2,.7,.2,1)}
+.proj .thumb{position:relative;aspect-ratio:4/5;border-radius:10px;overflow:hidden;background:linear-gradient(90deg,#ECEAE4 25%,#F5F3EE 50%,#ECEAE4 75%);background-size:200% 100%;animation:pubShimmer 1.45s ease-in-out infinite}
+.proj .thumb.is-loaded{background:#ECEAE4;animation:none}
+.proj img{width:100%;height:100%;object-fit:cover;opacity:0;transition:opacity .38s ease,transform .8s cubic-bezier(.2,.7,.2,1)}
+.proj .thumb.is-loaded img{opacity:1}
 .proj:hover img{transform:scale(1.045)}
+.sk-card{pointer-events:none;user-select:none}
+.sk-thumb{aspect-ratio:4/5;border-radius:10px;background:linear-gradient(90deg,#ECEAE4 25%,#F5F3EE 50%,#ECEAE4 75%);background-size:200% 100%;animation:pubShimmer 1.45s ease-in-out infinite}
+.sk-line{height:18px;border-radius:6px;margin-top:14px;background:linear-gradient(90deg,#ECEAE4 25%,#F5F3EE 50%,#ECEAE4 75%);background-size:200% 100%;animation:pubShimmer 1.45s ease-in-out infinite}
+.sk-line.sm{height:12px;margin-top:8px;width:42%}
+.sk-gal{columns:2;column-gap:clamp(14px,2vw,24px);max-width:1100px;margin-inline:auto;padding-bottom:60px}
+.sk-gal-item{width:100%;border-radius:12px;margin-bottom:clamp(14px,2vw,24px);break-inside:avoid;background:linear-gradient(90deg,#ECEAE4 25%,#F5F3EE 50%,#ECEAE4 75%);background-size:200% 100%;animation:pubShimmer 1.45s ease-in-out infinite}
+@media (max-width:768px){.sk-gal{columns:1}}
 .proj .thumb:after{content:attr(data-open) " →";position:absolute;right:14px;bottom:14px;background:var(--cream);border-radius:999px;padding:7px 12px;font-family:var(--mono);font-size:11px;text-transform:uppercase;opacity:0;transform:translateY(6px);transition:.3s}
 .proj:hover .thumb:after{opacity:1;transform:none}
 .proj .meta{display:flex;justify-content:space-between;align-items:baseline;padding:14px 6px 0;gap:10px}
@@ -590,6 +603,9 @@ body.sub #page{display:block}
    together with no gaps. Fully responsive: 1 column on mobile. */
 .gal{columns:2;column-gap:clamp(14px,2vw,24px);padding-bottom:60px;max-width:1100px;margin-inline:auto}
 .gal>img,.gal>video{display:block;width:100%;height:auto;border-radius:12px;background:#ECEAE4;margin:0 0 clamp(14px,2vw,24px);break-inside:avoid}
+.gal>img:not(.is-loaded),.pgal img:not(.is-loaded){min-height:220px;background:linear-gradient(90deg,#ECEAE4 25%,#F5F3EE 50%,#ECEAE4 75%);background-size:200% 100%;animation:pubShimmer 1.45s ease-in-out infinite}
+.gal>img,.pgal img{opacity:0;transition:opacity .38s ease}
+.gal>img.is-loaded,.pgal img.is-loaded{opacity:1;min-height:0;animation:none}
 .gal .lap{width:100%;margin:20px 0 30px;break-inside:avoid}
 
 /* Gallery page portrait groups (PROC projects) */
@@ -922,7 +938,7 @@ const T = {
    err:"Por favor, preencha seu nome, um e-mail válido e sua mensagem.",
    ok: n => `Obrigada, ${n}! Sua mensagem está pronta para voar. Se o app de e-mail não abrir, escreva para <b>juliacrubio51@gmail.com</b>.`,
    sent: n => `<b>Mensagem recebida, ${n}!</b> ✷ Obrigada pelo contato. Responderei o mais breve possível.`,
-   cats:{branding:"Branding",packaging:"Embalagens",web:"Web",illustration:"Ilustração",editorial:"Editorial",social:"Social Media"}
+   cats:{branding:"Branding",packaging:"Embalagens",web:"Web",illustration:"Ilustração",editorial:"Editorial",social:"Social Media",impressos:"Impressos","edicao-de-video":"Edição de Vídeo",fotografia:"Fotografia"}
  },
  en:{
    nav_work:"Work",
@@ -980,7 +996,7 @@ const T = {
    err:"Please fill in your name, a valid email and your message.",
    ok: n => `Thank you, ${n}! Your message is ready. If your email app didn't open, write to <b>juliacrubio51@gmail.com</b>.`,
    sent: n => `<b>Message received, ${n}!</b> ✷ Thank you for reaching out. I'll get back to you as soon as possible.`,
-   cats:{branding:"Branding",packaging:"Packaging",web:"Web",illustration:"Illustration",editorial:"Editorial",social:"Social Media"}
+   cats:{branding:"Branding",packaging:"Packaging",web:"Web",illustration:"Illustration",editorial:"Editorial",social:"Social Media",impressos:"Print","edicao-de-video":"Video Editing",fotografia:"Photography"}
  }
 };
 
@@ -1151,12 +1167,52 @@ function getCover(p) {
   return PLACEHOLDER_IMG;
 }
 
+function optImg(url, width, crop = "limit") {
+  if (!url || typeof url !== "string") return "";
+  if (typeof window.getOptimizedCloudinaryUrl === "function") {
+    return window.getOptimizedCloudinaryUrl(url, { width, crop, format: "auto", quality: "auto" });
+  }
+  const trimmed = url.trim();
+  if (!trimmed.includes("res.cloudinary.com") || !trimmed.includes("/image/upload/") || /\.svg(\?.*)?$/i.test(trimmed)) {
+    return trimmed;
+  }
+  const parts = trimmed.split("/image/upload/");
+  if (parts.length !== 2 || /^(f_|q_|w_|h_|c_)/.test(parts[1])) return trimmed;
+  return `${parts[0]}/image/upload/f_auto,q_auto,w_${Math.round(width)},c_${crop}/${parts[1]}`;
+}
+
+window.markImgLoaded = function(el) {
+  if (!el) return;
+  el.classList.add("is-loaded");
+  const parent = el.closest(".tl, .thumb");
+  if (parent) parent.classList.add("is-loaded");
+};
+
+function hydrateLoadedImages(scope) {
+  const root = scope || document;
+  root.querySelectorAll(".tl img, .proj .thumb img, .gal img, .pgal img").forEach(im => {
+    if (im.complete && im.naturalWidth > 0) {
+      window.markImgLoaded(im);
+    }
+  });
+}
+
+function renderCardSkeletons(count) {
+  return Array.from({ length: count || 6 }).map(() => `
+    <div class="proj sk-card" aria-hidden="true">
+      <div class="sk-thumb"></div>
+      <div class="sk-line" style="width:58%"></div>
+      <div class="sk-line sm"></div>
+    </div>
+  `).join("");
+}
+
 function card(p) {
   const t = T[lang];
-  const coverSrc = getCover(p);
+  const coverSrc = optImg(getCover(p), 800, "limit");
   return `
   <a class="proj ${filter !== "all" && !p.tags.includes(filter) ? "hide" : ""}" href="#${p.slug}" data-s="${p.slug}">
-    <div class="thumb" data-open="${t.open}"><img loading="lazy" src="${coverSrc}" alt="${esc(p.name)}" onerror="this.onerror=null;this.src=PLACEHOLDER_IMG"><span class="ct"></span></div>
+    <div class="thumb" data-open="${t.open}"><img loading="lazy" decoding="async" src="${coverSrc}" alt="${esc(p.name)}" onload="markImgLoaded(this)" onerror="this.onerror=null;this.src=PLACEHOLDER_IMG;markImgLoaded(this)"><span class="ct"></span></div>
     <div class="meta"><h3>${esc(p.name)}</h3><span class="mono">${p.tags.map(c => t.cats[c] || c).join(" · ")}</span></div>
     <div class="meta sub"><span class="mono">${esc(place(p))}</span><span class="mono">${p.year}</span></div>
   </a>`;
@@ -1317,7 +1373,7 @@ function buildHeroRows(projectList) {
     const maxLen = Math.max(primaries.length, secondaries.length);
     for (let i = 0; i < maxLen; i++) {
       if (i < primaries.length) merged.push(primaries[i]);
-      if (i < secondaries.length && merged.length < 54) merged.push(secondaries[i]);
+      if (i < secondaries.length && merged.length < 36) merged.push(secondaries[i]);
     }
     pool = merged;
   }
@@ -1349,7 +1405,33 @@ function buildHeroRows(projectList) {
 }
 
 /**
- * Renders an individual tile in the hero mosaic.
+ * Renders immediate dark shimmer skeleton tiles in #heroA while Firestore loads.
+ */
+function renderHeroSkeleton() {
+  const hero = $("#heroA");
+  const rowEls = $$("#heroA .row");
+  if (!hero || rowEls.length === 0) return;
+
+  hero.classList.add("is-skeleton");
+  const rhythms = [
+    [0.85, 1.2, 0.8, 1.0, 1.25, 0.75, 1.1, 0.9],
+    [1.25, 0.8, 1.0, 1.3, 0.75, 1.1, 0.85, 1.2],
+    [0.9, 0.8, 1.25, 1.0, 0.85, 1.3, 0.8, 1.1]
+  ];
+
+  rowEls.forEach((r, k) => {
+    const trk = r.querySelector(".trk");
+    if (!trk) return;
+    const h = (r.getBoundingClientRect ? r.getBoundingClientRect().height : 0) || 220;
+    const rhythm = rhythms[k % rhythms.length];
+    trk.innerHTML = rhythm
+      .map(ar => `<div class="tl sk-tile" aria-hidden="true" style="width:${Math.round(h * ar)}px"></div>`)
+      .join("");
+  });
+}
+
+/**
+ * Renders an individual tile in the hero mosaic with optimized Cloudinary delivery.
  */
 function renderHeroTile(item, h, isHighPriority) {
   const isVid = item.type === "v" || /\.(mp4|webm)(\?.*)?$/i.test(item.url || "");
@@ -1357,24 +1439,38 @@ function renderHeroTile(item, h, isHighPriority) {
 
   if (isVid) {
     const videoSrc = item.url.endsWith(".mp4") ? item.url : (item.url.includes("http") ? item.url : `${item.url}.mp4`);
-    const posterSrc = item.poster || (item.url.includes("http") ? "" : `${item.url.replace(/\.mp4$/i, "")}.webp`);
+    const posterSrc = optImg(item.poster || (item.url.includes("http") ? "" : `${item.url.replace(/\.mp4$/i, "")}.webp`), 520, "limit");
     if (SMALL && posterSrc) {
-      mediaHtml = `<img src="${posterSrc}" alt="${esc(item.projectName)}" loading="lazy" decoding="async" onerror="this.onerror=null;this.src=PLACEHOLDER_IMG">`;
+      mediaHtml = `<img src="${posterSrc}" alt="${esc(item.projectName)}" loading="lazy" decoding="async" onload="markImgLoaded(this)" onerror="this.onerror=null;this.src=PLACEHOLDER_IMG;markImgLoaded(this)">`;
     } else {
-      mediaHtml = `<video src="${videoSrc}" ${posterSrc ? `poster="${posterSrc}"` : ""} muted loop playsinline autoplay preload="metadata"></video>`;
+      mediaHtml = `<video src="${videoSrc}" ${posterSrc ? `poster="${posterSrc}"` : ""} muted loop playsinline autoplay preload="metadata" onloadeddata="markImgLoaded(this)" onerror="markImgLoaded(this)"></video>`;
     }
   } else {
-    mediaHtml = `<img src="${item.url}" alt="${esc(item.projectName)}" ${isHighPriority ? 'fetchpriority="high"' : 'loading="lazy"'} decoding="async" onerror="this.onerror=null;this.src=PLACEHOLDER_IMG">`;
+    const imgUrl = optImg(item.url, 520, "limit");
+    mediaHtml = `<img src="${imgUrl}" alt="${esc(item.projectName)}" ${isHighPriority ? 'fetchpriority="high"' : 'loading="lazy"'} decoding="async" onload="markImgLoaded(this)" onerror="this.onerror=null;this.src=PLACEHOLDER_IMG;markImgLoaded(this)">`;
   }
 
   const w = Math.round(h * (item.ar || 1));
   return `<a href="#${item.slug}" class="tl" aria-label="${esc(item.projectName)}" style="width:${w}px">${mediaHtml}</a>`;
 }
 
-function initA() {
+let _lastHeroSig = "";
+function initA(force) {
+  const hero = $("#heroA");
   const rowEls = $$("#heroA .row");
-  if (!rowEls || rowEls.length === 0) return;
-  if (!PROJECTS || PROJECTS.length === 0) return;
+  if (!hero || !rowEls || rowEls.length === 0) return;
+
+  if (!PROJECTS || PROJECTS.length === 0) {
+    renderHeroSkeleton();
+    return;
+  }
+
+  const sig = PROJECTS.map(p => `${p.slug}:${p.cover_url || ""}`).join("|") + `@${Math.round(innerWidth / 60)}`;
+  if (!force && sig === _lastHeroSig && !hero.classList.contains("is-skeleton")) {
+    return;
+  }
+  _lastHeroSig = sig;
+  hero.classList.remove("is-skeleton");
 
   const rowsData = buildHeroRows(PROJECTS);
 
@@ -1383,13 +1479,15 @@ function initA() {
     if (items.length === 0) return;
 
     const h = (r && r.getBoundingClientRect ? r.getBoundingClientRect().height : 0) || 220;
-    const html1 = items.map((item, i) => renderHeroTile(item, h, k === 0 && i < 4)).join("");
+    const html1 = items.map((item, i) => renderHeroTile(item, h, i < 4)).join("");
     const html2 = items.map(item => renderHeroTile(item, h, false)).join("");
     const trk = r.querySelector(".trk");
     if (trk) {
       trk.innerHTML = html1 + html2;
     }
   });
+
+  hydrateLoadedImages(hero);
 }
 
 let _rw = innerWidth;
@@ -1397,7 +1495,7 @@ addEventListener("resize", () => {
   if (Math.abs(innerWidth - _rw) < 2) return;
   _rw = innerWidth;
   clearTimeout(window._ra);
-  window._ra = setTimeout(initA, 200);
+  window._ra = setTimeout(() => initA(true), 200);
 });
 
 /* ---------- WORD WHEEL ---------- */
@@ -1470,6 +1568,7 @@ function stopFlip() {
   }
 }
 
+let _lastFeatSig = "";
 function renderFeatured() {
   const t = T[lang];
   let ps = FEATURED.map(s => PROJECTS.find(p => p.slug === s)).filter(Boolean);
@@ -1480,27 +1579,31 @@ function renderFeatured() {
     if (PROJECTS.length > 0) {
       ps = PROJECTS.slice(0, 9);
     } else {
-      featGrid.innerHTML = Array(6).fill(0).map(() => `
-        <div class="proj skeleton-card" style="opacity:0.25;pointer-events:none">
-          <div class="thumb" style="background:var(--ink);min-height:300px;border-radius:10px"></div>
-          <div class="meta" style="margin-top:14px;height:16px;background:var(--ink);border-radius:4px;width:55%"></div>
-          <div class="meta sub" style="margin-top:8px;height:12px;background:var(--ink);border-radius:4px;width:35%"></div>
-        </div>
-      `).join("");
+      if (_lastFeatSig !== "__skeleton__") {
+        _lastFeatSig = "__skeleton__";
+        featGrid.innerHTML = renderCardSkeletons(6);
+      }
       return;
     }
   }
 
+  const featSig = `${lang}|` + ps.map(p => `${p.slug}:${p.name}:${getCover(p)}:${(p.tags || []).join(",")}:${p.year}`).join(";");
+  if (featSig === _lastFeatSig && featGrid.querySelector(".proj:not(.sk-card)")) {
+    return;
+  }
+  _lastFeatSig = featSig;
+
   featGrid.innerHTML = ps.map(p => {
-    const coverSrc = getCover(p);
+    const coverSrc = optImg(getCover(p), 800, "limit");
     return `
     <a class="proj" href="#${p.slug}" data-s="${p.slug}">
-      <div class="thumb" data-open="${t.open}"><img src="${coverSrc}" alt="${esc(p.name)}" loading="lazy" onerror="this.onerror=null;this.src=PLACEHOLDER_IMG"><span class="ct"></span></div>
+      <div class="thumb" data-open="${t.open}"><img src="${coverSrc}" alt="${esc(p.name)}" loading="lazy" decoding="async" onload="markImgLoaded(this)" onerror="this.onerror=null;this.src=PLACEHOLDER_IMG;markImgLoaded(this)"><span class="ct"></span></div>
       <div class="meta"><h3>${esc(p.name)}</h3><span class="mono">${p.tags.map(c => t.cats[c] || c).join(" · ")}</span></div>
       <div class="meta sub"><span class="mono">${esc(place(p))}</span><span class="mono">${p.year}</span></div>
     </a>`;
   }).join("");
 
+  hydrateLoadedImages(featGrid);
   attachFlip("#featGrid .proj");
 }
 
@@ -1508,9 +1611,12 @@ function attachFlip(sel) {
   $$(sel).forEach(a => {
     const p = PROJECTS.find(x => x.slug === a.dataset.s);
     if (!p) return;
-    const coverSrc = getCover(p);
+    const coverSrc = optImg(getCover(p), 800, "limit");
     const isVideo = u => /\.(mp4|webm)(\?.*)?$/i.test(u || "");
-    const otherImgs = flipList(p).filter(u => u && u !== coverSrc && !isVideo(u));
+    const otherImgs = flipList(p)
+      .filter(u => u && !isVideo(u))
+      .map(u => optImg(u, 800, "limit"))
+      .filter(u => u !== coverSrc);
     if (otherImgs.length === 0) return;
 
     const list = [coverSrc, ...otherImgs];
@@ -1616,7 +1722,7 @@ function renderWork() {
       </div>
     </div>
     <div class="grid">
-      ${PROJECTS.map(card).join("")}
+      ${PROJECTS.length > 0 ? PROJECTS.map(card).join("") : renderCardSkeletons(9)}
       <div class="work-empty" style="display:none;">
         <p class="mono">${lang === "pt" ? "Nenhum projeto encontrado nesta categoria." : "No projects found in this category."}</p>
       </div>
@@ -1649,6 +1755,7 @@ function renderWork() {
     if (emptyMsg) emptyMsg.style.display = visibleCount === 0 ? "block" : "none";
   }
 
+  hydrateLoadedImages($("#page"));
   attachFlip("#page .grid .proj");
 }
 
@@ -1688,13 +1795,13 @@ function classifyGalleryMedia() {
 }
 
 function mediaEl(p, [ty, f, x], k) {
-  if (ty === "w") return `<div class="lap"><div class="scr"><img src="${f}" alt="${esc(p.name)} website" style="--sc:-${x}%" onerror="this.onerror=null;this.src=PLACEHOLDER_IMG"></div><div class="base"></div><p class="mono lap-c">${T[lang].lapc}</p></div>`;
+  if (ty === "w") return `<div class="lap"><div class="scr"><img src="${optImg(f, 1400, "limit")}" alt="${esc(p.name)} website" decoding="async" style="--sc:-${x}%" onload="markImgLoaded(this)" onerror="this.onerror=null;this.src=PLACEHOLDER_IMG;markImgLoaded(this)"></div><div class="base"></div><p class="mono lap-c">${T[lang].lapc}</p></div>`;
   if (ty === "v") {
     const videoSrc = f.endsWith(".mp4") ? f : (f.includes("http") ? f : `${f}.mp4#t=0.1`);
-    const posterSrc = x || (f.includes("http") ? "" : `${f}.webp`);
+    const posterSrc = optImg(x || (f.includes("http") ? "" : `${f}.webp`), 1200, "limit");
     return `<video src="${videoSrc}" poster="${posterSrc}" muted loop playsinline autoplay preload="metadata" onloadedmetadata="classifyGalleryItem(this)"></video>`;
   }
-  return `<img loading="${k < 3 ? "eager" : "lazy"}" src="${f}" alt="${esc(p.name)} — ${esc(place(p))}" onload="classifyGalleryItem(this)" onerror="this.onerror=null;this.src=PLACEHOLDER_IMG">`;
+  return `<img loading="${k < 2 ? "eager" : "lazy"}" decoding="async" src="${optImg(f, 1400, "limit")}" alt="${esc(p.name)} — ${esc(place(p))}" onload="classifyGalleryItem(this);markImgLoaded(this)" onerror="this.onerror=null;this.src=PLACEHOLDER_IMG;markImgLoaded(this)">`;
 }
 
 function procText(p) {
@@ -1794,6 +1901,32 @@ function renderProject(p) {
     <a class="next-p" href="#${nx.slug}"><p class="mono">${t.next} →</p><h2>${esc(nx.name)}</h2></a>
   </div>`;
   classifyGalleryMedia();
+  hydrateLoadedImages($("#page"));
+}
+
+function renderProjectSkeleton() {
+  const t = T[lang];
+  $("#page").innerHTML = `<div class="wrap" aria-busy="true">
+    <div class="p-top">
+      <div class="p-top-left" style="width:100%">
+        <a class="pill mono back small-pill" href="#featured">${t.allwork}</a>
+        <div class="sk-line sm" style="width:120px;margin-top:16px"></div>
+        <div class="sk-line" style="height:48px;width:min(380px,78%);margin-top:10px"></div>
+        <div style="display:flex;gap:8px;margin-top:10px">
+          <div class="sk-line sm" style="width:76px;height:24px;border-radius:999px;margin-top:0"></div>
+          <div class="sk-line sm" style="width:92px;height:24px;border-radius:999px;margin-top:0"></div>
+        </div>
+      </div>
+      <div class="sk-line" style="width:min(620px,100%);height:14px;margin-top:12px"></div>
+      <div class="sk-line sm" style="width:min(440px,80%);height:14px;margin-top:6px"></div>
+    </div>
+    <div class="sk-gal" style="margin-top:24px">
+      <div class="sk-gal-item" style="height:360px"></div>
+      <div class="sk-gal-item" style="height:260px"></div>
+      <div class="sk-gal-item" style="height:310px"></div>
+      <div class="sk-gal-item" style="height:380px"></div>
+    </div>
+  </div>`;
 }
 
 function route() {
@@ -1809,6 +1942,12 @@ function route() {
   if (p) {
     document.body.classList.add("sub");
     renderProject(p);
+    scrollTo({ top: 0, behavior: "instant" });
+    return;
+  }
+  if (h && !document.getElementById(h) && PROJECTS.length === 0) {
+    document.body.classList.add("sub");
+    renderProjectSkeleton();
     scrollTo({ top: 0, behavior: "instant" });
     return;
   }
@@ -1987,32 +2126,27 @@ initA();
 setupWheel();
 route();
 
-// Asynchronous CMS dynamic data load (Supabase or local JSON fallback)
-if (window.PortfolioData) {
-  PortfolioData.init((data) => {
-    if (data.projects && data.projects.length > 0) {
-      PROJECTS = data.projects;
-      PROC = data.procMap;
-      FEATURED = data.featuredSlugs;
-      console.log(`[CMS] Dynamic data loaded (${data.source}). Refreshing view...`);
-      renderFeatured();
-      initA(); // Re-render hero moving mosaic with fresh Supabase database projects!
-      if (location.hash && location.hash !== "#") {
-        route();
-      }
-    }
-  });
-}
-
-// Ensure hero mosaic and featured work also re-render whenever CMS data-loaded event fires
-document.addEventListener("cms:data-loaded", () => {
+// Asynchronous CMS dynamic data load (Cloud Firestore or local JSON fallback)
+function syncPortfolioFromCMS() {
   if (window.PortfolioData && PortfolioData.projects && PortfolioData.projects.length > 0) {
     PROJECTS = PortfolioData.projects;
     PROC = PortfolioData.procMap || {};
     FEATURED = PortfolioData.featuredSlugs || [];
+    if (typeof renderHome === "function") renderHome();
+    if (typeof initA === "function") initA();
+    if (location.hash && location.hash !== "#") {
+      route();
+    }
   }
-  if (typeof renderFeatured === "function") renderFeatured();
-  if (typeof initA === "function") initA();
+}
+
+if (window.PortfolioData && PortfolioData.isLoaded) {
+  syncPortfolioFromCMS();
+}
+
+// Re-render portfolio views whenever the Firebase ES module finishes loading (cache, Firestore or fallback)
+document.addEventListener("cms:data-loaded", () => {
+  syncPortfolioFromCMS();
 });
 
 </script>

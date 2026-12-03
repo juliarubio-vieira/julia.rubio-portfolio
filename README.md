@@ -1,108 +1,80 @@
 # Júlia Rubio — Portfolio & CMS
 
-Portfólio profissional e editorial da designer gráfica **Júlia Rubio** (Sorocaba, SP — Brasil), acompanhado de um CMS estático integrado ao **Supabase** e pronto para deploy gratuito no **GitHub Pages**.
+Portfólio profissional e editorial da designer gráfica **Júlia Rubio** (Sorocaba, SP — Brasil), acompanhado de um CMS estático integrado ao **Firebase (Firestore + Authentication)** e **Cloudinary**, pronto para deploy gratuito no **GitHub Pages**.
 
 ---
 
-## 🌟 Destaques do Projeto
+## Destaques do Projeto
 
-- **Frontend Editorial de Alta Performance**: Desenvolvido em HTML5, CSS3 moderno e Vanilla JavaScript, com animações fluidas, carrossel de capa interativo, suporte bilíngue (Português / Inglês) e design responsivo.
-- **CMS Integrado (`/admin/`)**: Painel administrativo minimalista com design moderno inspirado em Linear, Notion e Apple para gerenciar projetos, fazer upload de mídias e reordenar destaques da página inicial.
-- **Backend Serverless com Supabase**:
-  - **Supabase Auth**: Login administrativo seguro.
-  - **PostgreSQL Database**: Armazenamento relacional com suporte a JSONB para mídias e blocos de processo criativo.
-  - **Supabase Storage**: Bucket `portfolio` para armazenamento de imagens e vídeos MP4 em alta resolução.
-  - **Row Level Security (RLS)**: Leitura pública para projetos publicados; permissões de criação, alteração e exclusão estritamente restritas a administradores autenticados.
-- **Resiliência & Fallback Automático**: O site nunca fica fora do ar ou em branco. Caso o Supabase não esteja configurado ou sem conexão, o sistema consome instantaneamente `data/legacy-projects.json`.
+- **Frontend Editorial de Alta Performance**: Desenvolvido em HTML5, CSS3 moderno e Vanilla JavaScript (ES Modules via CDN, sem bundlers ou build), com animações fluidas, mosaico de capa interativo, suporte bilíngue (Português / Inglês) e design responsivo.
+- **CMS Integrado (`/admin/`)**: Painel administrativo minimalista para gerenciar projetos, fazer upload de mídias, editar blocos de processo criativo e reordenar destaques da página inicial.
+- **Arquitetura Serverless com Firebase + Cloudinary**:
+  - **Firebase Authentication**: Login administrativo por e-mail e senha sem cadastro público.
+  - **Cloud Firestore**: Armazenamento de projetos e categorias com regras de segurança restritas ao UID administrativo.
+  - **Cloudinary**: Upload direto de imagens e vídeos via Unsigned Upload Preset com entrega por CDN (`secure_url`).
+- **Resiliência & Fallback Automático**: Caso o Firebase ainda não esteja configurado ou esteja offline, o portfólio público carrega automaticamente `data/legacy-projects.json`.
 
 ---
 
-## 📁 Estrutura do Repositório
+## Estrutura do Repositório
 
 ```text
 julia.rubio-portfolio/
-├── admin/                     # Painel Administrativo CMS
+├── admin/                             # Painel Administrativo CMS
 │   ├── css/
-│   │   └── admin.css          # Design system minimalista
+│   │   └── admin.css                  # Design system do painel
 │   ├── js/
-│   │   ├── admin.js           # Router hash, dashboard e configurações
-│   │   ├── auth.js            # Autenticação e sessão com Supabase Auth
-│   │   ├── media.js           # Drag-and-drop upload e galeria de mídias
-│   │   └── projects.js        # CRUD completo de projetos e blocos PROC
-│   └── index.html             # Shell da interface do painel
+│   │   ├── admin.js                   # Entry point ES Module, router, destaques e configurações
+│   │   ├── auth.js                    # Proteção de sessão com Firebase Authentication
+│   │   ├── media.js                   # Upload Cloudinary, drag-and-drop e capa
+│   │   └── projects.js                # CRUD completo de projetos e blocos PROC
+│   └── index.html                     # Interface do painel administrativo
 │
-├── assets/                    # Recursos públicos do portfólio
-│   ├── css/                   # Estilos globais e fontes
-│   ├── icons/                 # Favicons e ícones
-│   ├── images/                # Imagens dos projetos originais
-│   ├── js/
-│   │   ├── portfolio-data.js  # Camada de dados e sincronização
-│   │   └── supabase-client.js # Cliente singleton do Supabase e Storage
-│   └── media/                 # Vídeos MP4 e posters originais
+├── assets/
+│   ├── css/                           # Fontes e estilos
+│   ├── icons/                         # Favicons
+│   ├── images/                        # Assets visuais auxiliares
+│   └── js/
+│       ├── config/
+│       │   └── firebase-config.js     # Inicialização centralizada do Firebase (CDN Modular)
+│       ├── services/
+│       │   ├── auth-service.js        # signInWithEmailAndPassword, signOut, onAuthStateChanged
+│       │   ├── project-service.js     # CRUD Firestore e importação idempotente JSON/CSV
+│       │   └── cloudinary-service.js  # Upload direto Cloudinary (Unsigned Preset) e validação
+│       └── portfolio-data.js          # Camada de dados pública (Firestore + cache + fallback)
 │
 ├── data/
-│   └── legacy-projects.json   # Backup completo e normalizado de todos os 36 projetos
+│   └── legacy-projects.json           # Backup normalizado de 36 projetos e 6 categorias
 │
-├── supabase/
-│   ├── complete_setup.sql            # Script unificado (schema + seed em 1 clique)
-│   ├── migrations/
-│   │   └── 01_create_cms_schema.sql  # Schema SQL (tabelas, RLS, triggers, bucket)
-│   └── seed/
-│       └── seed.sql                  # Importação de todos os 36 projetos no banco
-│
-├── index.html                 # Página principal do portfólio público
-├── SUPABASE_SETUP.md          # Manual de configuração do Supabase passo a passo
-└── README.md                  # Documentação do projeto
+├── firestore.rules                    # Regras de segurança do Cloud Firestore
+├── FIREBASE_CLOUDINARY_SETUP.md       # Guia passo a passo de configuração
+├── index.html                         # Página principal do portfólio público
+└── README.md                          # Documentação do projeto
 ```
 
 ---
 
-## 🚀 Como Executar Localmente
+## Como Executar Localmente
 
-Você não precisa de Node.js, compilação ou bundlers (como Vite ou Webpack) para rodar este projeto. É 100% estático.
+O projeto é 100% estático (HTML/CSS/JS com ES Modules). Por utilizar ES Modules, execute sempre via servidor HTTP local (não abra via `file://`):
 
-1. Clone o repositório:
-   ```bash
-   git clone https://github.com/seu-usuario/julia.rubio-portfolio.git
-   cd julia.rubio-portfolio
-   ```
+```bash
+# Com Node:
+node .codex-local-preview.js . 8085
 
-2. Inicie qualquer servidor HTTP estático local, por exemplo com Python ou Node:
-   ```bash
-   # Com Python:
-   python -m http.server 3000
+# Ou com Python:
+python -m http.server 8085
+```
 
-   # Ou com npx serve:
-   npx serve .
-   ```
-
-3. Abra no navegador:
-   - **Portfólio**: [http://localhost:3000/](http://localhost:3000/)
-   - **Painel CMS**: [http://localhost:3000/admin/](http://localhost:3000/admin/)
+Acesse no navegador:
+- **Portfólio Público**: `http://127.0.0.1:8085/`
+- **Painel Administrativo**: `http://127.0.0.1:8085/admin/`
 
 ---
 
-## ⚙️ Configuração do Supabase
+## Configuração
 
-Para conectar o CMS ao seu projeto Supabase, siga o guia detalhado em **[`SUPABASE_SETUP.md`](SUPABASE_SETUP.md)**.
-
-Em resumo:
-1. Crie o projeto em [supabase.com](https://supabase.com).
-2. Execute o SQL de [`supabase/migrations/01_create_cms_schema.sql`](supabase/migrations/01_create_cms_schema.sql).
-3. Execute o SQL de [`supabase/seed/seed.sql`](supabase/seed/seed.sql).
-4. Crie o usuário da Júlia em **Authentication** > **Users**.
-5. Insira a **Project URL** e a **Anon Key** no painel `/admin/#settings`.
-
----
-
-## 🌐 Publicação no GitHub Pages
-
-1. Envie suas alterações para o repositório:
-   ```bash
-   git add .
-   git commit -m "feat: portfolio and cms setup"
-   git push origin main
-   ```
-2. No repositório GitHub, acesse **Settings** > **Pages**.
-3. Selecione a branch `main` e a pasta `/ (root)`.
-4. Em instantes o site estará publicado e acessível globalmente.
+Siga o guia completo em [`FIREBASE_CLOUDINARY_SETUP.md`](FIREBASE_CLOUDINARY_SETUP.md) para preencher:
+1. `assets/js/config/firebase-config.js` (`firebaseConfig`)
+2. `assets/js/services/cloudinary-service.js` (`CLOUDINARY_CLOUD_NAME` e `CLOUDINARY_UPLOAD_PRESET`)
+3. `firestore.rules` (substituir `'UID_DO_ADMIN'` pelo UID administrativo no Firebase Console)

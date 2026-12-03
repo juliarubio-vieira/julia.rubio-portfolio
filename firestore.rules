@@ -1,0 +1,40 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Autorização administrativa estrita por UID (nunca use apenas request.auth != null).
+    // Substitua 'UID_DO_ADMIN' pelo UID da conta criada no Firebase Authentication Console.
+    function isAdmin() {
+      return request.auth != null
+        && request.auth.uid in ['UID_DO_ADMIN'];
+    }
+
+    // Coleção de projetos do portfólio
+    // - Visitantes públicos podem ler apenas documentos com status == 'published'
+    // - Administradora autenticada (UID autorizado) pode ler rascunhos e executar CRUD completo
+    match /projects/{projectId} {
+      allow read: if resource.data.status == 'published' || isAdmin();
+      allow create, update, delete: if isAdmin();
+    }
+
+    // Coleção de categorias dos projetos
+    // - Leitura pública permitida para filtros do portfólio
+    // - Escrita restrita à administradora autorizada
+    match /categories/{categoryId} {
+      allow read: if true;
+      allow create, update, delete: if isAdmin();
+    }
+
+    // Coleção opcional de configurações públicas do site
+    match /site_settings/{settingKey} {
+      allow read: if true;
+      allow create, update, delete: if isAdmin();
+    }
+
+    // Bloqueia acesso padrão a quaisquer outras coleções não declaradas
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

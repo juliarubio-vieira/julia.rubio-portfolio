@@ -5,26 +5,42 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Painel Administrativo — Júlia Rubio CMS</title>
   <meta name="robots" content="noindex, nofollow">
+  <script>
+    if (location.protocol !== "file:" && /\/admin$/i.test(location.pathname)) {
+      location.replace(location.pathname + "/" + location.search + location.hash);
+    }
+  </script>
 
   <!-- Favicon -->
   <link rel="icon" type="image/x-icon" href="../assets/icons/favicon.ico">
   
-  <!-- Fonts -->
+  <!-- Fonts (DM Sans + Inter Tight + DM Mono — mesma tipografia da seção "I CAN" da página principal) -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=DM+Mono:ital,wght@0,400;0,500;1,400&family=Space+Grotesk:wght@400;500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,400;0,9..40,500;0,9..40,600;0,9..40,700;0,9..40,800;1,9..40,400&family=Inter+Tight:wght@400;500;600;700;800&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <link href="../assets/css/google-fonts.css" rel="stylesheet">
   
   <!-- Stylesheets -->
   <link rel="stylesheet" href="css/admin.css">
 
   <!-- External Libraries (SortableJS for drag-and-drop reordering) -->
   <script src="https://cdn.jsdelivr.net/npm/sortablejs@1.15.2/Sortable.min.js"></script>
-  <!-- Supabase JS SDK v2 -->
-  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 </head>
 <body>
   <!-- Toast Notification Container -->
   <div id="toast-container" class="toast-container"></div>
+
+  <!-- AUTH LOADING VIEW (Prevents flashing admin UI before session verification) -->
+  <div id="view-auth-loading" class="auth-wrapper" style="display: flex;">
+    <div class="auth-card" style="text-align: center;">
+      <div class="brand-badge" style="justify-content: center; margin-bottom: 16px;">
+        <span class="dot"></span>
+        <span>JÚLIA RUBIO</span>
+        <span class="sidebar-tag">CMS</span>
+      </div>
+      <p style="font-size: 13px; color: var(--text-muted);">Verificando sessão administrativa...</p>
+    </div>
+  </div>
 
   <!-- AUTH VIEW (Overlay if not logged in) -->
   <div id="view-login" class="auth-wrapper" style="display: none;">
@@ -53,26 +69,35 @@
       </form>
 
       <div style="margin-top: 24px; padding-top: 16px; border-top: 1px solid var(--border-light); font-size: 11px; color: var(--text-subtle); line-height: 1.5;">
-        <p>🔒 Acesso protegido por Supabase Auth & Row Level Security.</p>
-        <p style="margin-top: 4px;">Primeira vez? Configure o projeto em <a href="#settings" id="link-login-settings" style="text-decoration: underline; color: var(--accent-blue);">Configurações</a>.</p>
+        <p>Acesso protegido por Firebase Authentication e Regras de Segurança do Cloud Firestore.</p>
+        <p style="margin-top: 4px;">Apenas contas administrativas criadas no Firebase Console têm permissão de acesso.</p>
       </div>
     </div>
   </div>
 
-  <!-- MAIN APP SHELL -->
-  <div id="app">
+  <!-- MAIN APP SHELL (Hidden until session is verified) -->
+  <div id="app" style="display: none;">
+    <div id="sidebar-backdrop" class="sidebar-backdrop" aria-hidden="true"></div>
+
     <!-- Sidebar Navigation -->
-    <aside id="admin-sidebar" class="admin-sidebar">
+    <aside id="admin-sidebar" class="admin-sidebar" aria-label="Navegação administrativa">
       <div class="sidebar-header">
         <div class="brand-badge">
           <span class="dot"></span>
-          <span>JÚLIA RUBIO</span>
+          <span class="brand-name-text">JÚLIA RUBIO</span>
         </div>
-        <span class="sidebar-tag">CMS</span>
+        <button id="btn-sidebar-collapse" class="sidebar-collapse-btn" type="button" title="Recolher menu lateral" aria-label="Recolher menu lateral" aria-expanded="true">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <rect width="18" height="18" x="3" y="3" rx="2"/>
+            <path d="M9 3v18"/>
+            <path class="collapse-chevron" d="m16 9-3 3 3 3"/>
+          </svg>
+        </button>
       </div>
 
       <nav class="sidebar-nav">
-        <a href="#dashboard" class="nav-item active" data-nav="dashboard">
+        <div class="nav-section-label">Painel</div>
+        <a href="#dashboard" class="nav-item active" data-nav="dashboard" title="Dashboard">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
             <rect width="7" height="9" x="3" y="3" rx="1"/>
             <rect width="7" height="5" x="14" y="3" rx="1"/>
@@ -82,14 +107,14 @@
           <span>Dashboard</span>
         </a>
 
-        <a href="#projects" class="nav-item" data-nav="projects">
+        <a href="#projects" class="nav-item" data-nav="projects" title="Projetos">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
             <path d="M4 20h16a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.93a2 2 0 0 1-1.66-.9l-.82-1.2A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13c0 1.1.9 2 2 2Z"/>
           </svg>
           <span>Projetos</span>
         </a>
 
-        <a href="#project-new" class="nav-item" data-nav="project-new">
+        <a href="#project-new" class="nav-item" data-nav="project-new" title="Novo Projeto">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
             <circle cx="12" cy="12" r="10"/>
             <path d="M8 12h8"/>
@@ -98,14 +123,17 @@
           <span>Novo Projeto</span>
         </a>
 
-        <a href="#featured" class="nav-item" data-nav="featured">
+        <a href="#featured" class="nav-item" data-nav="featured" title="Destaques da Home">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
             <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/>
           </svg>
           <span>Destaques da Home</span>
         </a>
 
-        <a href="#settings" class="nav-item" data-nav="settings">
+        <div class="nav-divider"></div>
+        <div class="nav-section-label">Sistema</div>
+
+        <a href="#settings" class="nav-item" data-nav="settings" title="Configurações">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
             <path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/>
             <circle cx="12" cy="12" r="3"/>
@@ -113,9 +141,7 @@
           <span>Configurações</span>
         </a>
 
-        <div style="margin: 12px 0; border-top: 1px solid var(--border-light);"></div>
-
-        <a href="../" target="_blank" class="nav-item">
+        <a href="../" target="_blank" rel="noopener" class="nav-item" title="Ver Site Público">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
             <path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/>
             <polyline points="15 3 21 3 21 9"/>
@@ -127,13 +153,13 @@
 
       <div class="sidebar-footer">
         <div class="user-profile">
-          <div id="user-avatar" class="user-avatar">JR</div>
+          <div id="user-avatar" class="user-avatar" title="Sessão administrativa">JR</div>
           <div class="user-meta">
             <div id="user-display-name" class="user-name">Júlia Rubio</div>
             <div id="user-email-display" class="user-email">admin@juliarubio.com</div>
           </div>
         </div>
-        <button id="btn-logout" class="btn btn-sm btn-danger" style="width: 100%;">
+        <button id="btn-logout" class="btn btn-sm btn-danger" style="width: 100%;" title="Sair">
           <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
             <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/>
             <polyline points="16 17 21 12 16 7"/>
@@ -149,14 +175,17 @@
       <!-- Top Header Bar -->
       <header class="admin-header">
         <div class="header-left">
-          <button id="btn-mobile-toggle" class="btn btn-icon" style="display: none;">
-            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <button id="btn-mobile-toggle" class="btn btn-icon" type="button" aria-label="Abrir menu de navegação">
+            <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
               <line x1="3" y1="12" x2="21" y2="12"/>
               <line x1="3" y1="6" x2="21" y2="6"/>
               <line x1="3" y1="18" x2="21" y2="18"/>
             </svg>
           </button>
-          <h2 id="header-title" class="header-title">Dashboard</h2>
+          <div class="header-titles">
+            <h2 id="header-title" class="header-title">Dashboard</h2>
+            <p id="header-subtitle" class="header-subtitle">Visão analítica e curadoria do portfólio</p>
+          </div>
         </div>
         <div id="header-actions" class="header-right">
           <!-- Dynamic action buttons injected here depending on view -->
@@ -168,15 +197,24 @@
 
         <!-- VIEW 1: DASHBOARD -->
         <section id="view-dashboard" class="content-view">
-          <!-- Metrics Grid -->
+          <div class="section-eyebrow-row">
+            <span class="mono-label">( Visão Geral )</span>
+            <span id="dashboard-last-sync" class="mono-label">Sincronizando dados...</span>
+          </div>
+
+          <!-- KPI Cards (4 High-Signal Real Metrics) -->
           <div class="stats-grid">
             <div class="stat-card">
               <div class="stat-header">
                 <span>Total de Projetos</span>
                 <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 20h16a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.93a2 2 0 0 1-1.66-.9l-.82-1.2A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13c0 1.1.9 2 2 2Z"/></svg>
               </div>
-              <div id="stat-total-projects" class="stat-value">0</div>
-              <div class="stat-footer">Cadastrados no sistema</div>
+              <div id="stat-total-projects" class="stat-value">
+                <span class="skeleton skeleton-kpi" aria-hidden="true"></span>
+              </div>
+              <div id="stat-total-sub" class="stat-footer">
+                <span class="skeleton skeleton-line-sm" aria-hidden="true"></span>
+              </div>
             </div>
 
             <div class="stat-card">
@@ -184,45 +222,92 @@
                 <span>Publicados</span>
                 <span class="badge badge-published">Online</span>
               </div>
-              <div id="stat-published-projects" class="stat-value" style="color: var(--accent-green);">0</div>
-              <div class="stat-footer">Visíveis no portfólio</div>
-            </div>
-
-            <div class="stat-card">
-              <div class="stat-header">
-                <span>Rascunhos</span>
-                <span class="badge badge-draft">Draft</span>
+              <div id="stat-published-projects" class="stat-value is-green">
+                <span class="skeleton skeleton-kpi" aria-hidden="true"></span>
               </div>
-              <div id="stat-draft-projects" class="stat-value" style="color: var(--accent-amber);">0</div>
-              <div class="stat-footer">Ocultos do público</div>
+              <div id="stat-published-sub" class="stat-footer">
+                <span class="skeleton skeleton-line-sm" aria-hidden="true"></span>
+              </div>
             </div>
 
             <div class="stat-card">
               <div class="stat-header">
-                <span>Destaques</span>
+                <span>Destaques da Home</span>
                 <span class="badge badge-featured">Home</span>
               </div>
-              <div id="stat-featured-projects" class="stat-value" style="color: var(--accent-blue);">0</div>
-              <div class="stat-footer">Carrossel inicial</div>
+              <div id="stat-featured-projects" class="stat-value is-primary">
+                <span class="skeleton skeleton-kpi" aria-hidden="true"></span>
+              </div>
+              <div id="stat-featured-sub" class="stat-footer">
+                <span class="skeleton skeleton-line-sm" aria-hidden="true"></span>
+              </div>
             </div>
 
             <div class="stat-card">
               <div class="stat-header">
-                <span>Hero Mosaico</span>
-                <span class="badge badge-published">Dinâmico</span>
+                <span>Acervo de Mídias</span>
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect width="18" height="18" x="3" y="3" rx="2" ry="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21"/></svg>
               </div>
-              <div id="stat-hero-projects" class="stat-value" style="color: #6366f1;">0</div>
-              <div class="stat-footer">Projetos no banner inicial</div>
+              <div id="stat-total-media" class="stat-value">
+                <span class="skeleton skeleton-kpi" aria-hidden="true"></span>
+              </div>
+              <div id="stat-media-sub" class="stat-footer">
+                <span class="skeleton skeleton-line-sm" aria-hidden="true"></span>
+              </div>
             </div>
           </div>
 
-          <!-- Quick Access & Recent Projects -->
-          <div class="editor-card" style="margin-top: 16px;">
+          <!-- Analytics Charts Section -->
+          <div class="section-eyebrow-row">
+            <span class="mono-label">( Analytics do Portfólio )</span>
+            <span class="mono-label">Baseado em dados reais do Firestore</span>
+          </div>
+
+          <div class="analytics-grid">
+            <article class="analytics-card">
+              <div class="analytics-card-header">
+                <div>
+                  <h3>Projetos por Categoria</h3>
+                  <p class="analytics-card-desc">Concentração real considerando múltiplas categorias por projeto</p>
+                </div>
+                <span id="chart-categories-badge" class="sidebar-tag">—</span>
+              </div>
+              <div id="chart-categories" class="analytics-chart-body"></div>
+            </article>
+
+            <article class="analytics-card">
+              <div class="analytics-card-header">
+                <div>
+                  <h3>Evolução por Ano</h3>
+                  <p class="analytics-card-desc">Volume de projetos concluídos e destaques por período anual</p>
+                </div>
+                <span id="chart-timeline-badge" class="sidebar-tag">—</span>
+              </div>
+              <div id="chart-timeline" class="analytics-chart-body"></div>
+            </article>
+          </div>
+
+          <article class="analytics-card is-full">
+            <div class="analytics-card-header">
+              <div>
+                <h3>Composição & Curadoria do Catálogo</h3>
+                <p class="analytics-card-desc">Proporção de destaques na Home, cobertura bilíngue (PT/EN) e migração de mídias para o Cloudinary</p>
+              </div>
+              <span id="chart-composition-badge" class="sidebar-tag">Firestore</span>
+            </div>
+            <div id="chart-composition" class="analytics-chart-body"></div>
+          </article>
+
+          <!-- Recent Projects -->
+          <div class="editor-card">
             <div class="editor-card-header">
-              <h3>Projetos Recentes</h3>
+              <div>
+                <h3>Projetos Recentes</h3>
+                <p class="analytics-card-desc">Últimos projetos atualizados ou cadastrados</p>
+              </div>
               <a href="#projects" class="btn btn-sm">Ver Todos</a>
             </div>
-            <div id="dashboard-recent-projects" class="table-container" style="border: none; box-shadow: none;">
+            <div id="dashboard-recent-projects" class="table-container" style="border: none;">
               <!-- Rendered via JS -->
             </div>
           </div>
@@ -508,44 +593,52 @@
           </div>
         </section>
 
-        <!-- VIEW 5: SETTINGS & CREDENTIALS -->
+        <!-- VIEW 5: SETTINGS & INFRASTRUCTURE -->
         <section id="view-settings" class="content-view" style="display: none;">
-          <div class="editor-layout" style="grid-template-columns: 1fr 1fr;">
-            <!-- Left Card: Supabase Credentials -->
+          <div class="settings-grid">
+            <!-- Left Card: Firebase & Cloudinary Status -->
             <div class="editor-card">
               <div class="editor-card-header">
-                <h3>Conexão com o Supabase</h3>
+                <h3>Conexão Firebase & Cloudinary</h3>
               </div>
               <p style="font-size: 13px; color: var(--text-muted); margin-bottom: 18px;">
-                Insira as credenciais públicas do seu projeto Supabase (disponíveis em <strong>Project Settings > API</strong> no Supabase Dashboard).
+                As configurações públicas da infraestrutura são centralizadas em <code>assets/js/config/firebase-config.js</code> e <code>assets/js/services/cloudinary-service.js</code>.
               </p>
 
-              <form id="form-settings-supabase" onsubmit="return false;">
-                <div class="form-group">
-                  <label for="settings-supabase-url">Project URL *</label>
-                  <input type="url" id="settings-supabase-url" class="form-control" placeholder="https://xxxxxxxx.supabase.co" required>
-                  <div class="hint">Ex: https://vssjfgvxxxx.supabase.co</div>
+              <div class="form-group">
+                <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 6px;">
+                  <label style="margin: 0;">Firebase (Firestore & Auth)</label>
+                  <span id="settings-firebase-badge" class="badge badge-draft">Verificando...</span>
                 </div>
-
-                <div class="form-group">
-                  <label for="settings-supabase-anon-key">Anon Key (Public Publishable Key) *</label>
-                  <textarea id="settings-supabase-anon-key" class="form-control" rows="3" placeholder="eyJhbGciOiJIUzI1NiIsInR5cCI6..." required></textarea>
-                  <div class="hint">⚠️ Utilize apenas a chave pública `anon`. NUNCA utilize a `service_role`.</div>
+                <div style="font-size: 12px; color: var(--text-muted); background: var(--bg-subtle); padding: 10px 12px; border-radius: var(--radius-md); border: 1px solid var(--border-light); line-height: 1.6;">
+                  <div><strong>Project ID:</strong> <code id="settings-firebase-project-id">—</code></div>
+                  <div><strong>Auth Domain:</strong> <code id="settings-firebase-auth-domain">—</code></div>
                 </div>
+              </div>
 
-                <div id="settings-connection-status" style="margin-bottom: 16px; padding: 10px 14px; border-radius: var(--radius-md); font-size: 12px; display: none;"></div>
-
-                <div style="display: flex; gap: 10px;">
-                  <button type="button" id="btn-save-settings" class="btn btn-primary">Salvar Credenciais</button>
-                  <button type="button" id="btn-test-connection" class="btn">Testar Conexão</button>
+              <div class="form-group">
+                <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 6px;">
+                  <label style="margin: 0;">Cloudinary (Upload de Mídias)</label>
+                  <span id="settings-cloudinary-badge" class="badge badge-draft">Verificando...</span>
                 </div>
-              </form>
+                <div style="font-size: 12px; color: var(--text-muted); background: var(--bg-subtle); padding: 10px 12px; border-radius: var(--radius-md); border: 1px solid var(--border-light); line-height: 1.6;">
+                  <div><strong>Cloud Name:</strong> <code id="settings-cloudinary-cloud">—</code></div>
+                  <div><strong>Upload Preset:</strong> <code id="settings-cloudinary-preset">—</code></div>
+                </div>
+                <div class="hint">Uploads utilizam Unsigned Upload Preset direto no navegador. Nenhuma API Secret é exposta no frontend.</div>
+              </div>
+
+              <div id="settings-connection-status" style="margin-bottom: 16px; padding: 10px 14px; border-radius: var(--radius-md); font-size: 12px; display: none;"></div>
+
+              <div style="display: flex; gap: 10px;">
+                <button type="button" id="btn-test-connection" class="btn btn-primary">Testar Conexão Firestore</button>
+              </div>
             </div>
 
-            <!-- Right Card: System Status & Backup -->
+            <!-- Right Card: System Status, Backup & Idempotent Import -->
             <div class="editor-card">
               <div class="editor-card-header">
-                <h3>Status do Sistema & Backup</h3>
+                <h3>Status do Sistema, Backup & Migração</h3>
               </div>
 
               <div style="margin-bottom: 20px;">
@@ -554,13 +647,14 @@
               </div>
 
               <div style="margin-bottom: 20px; font-size: 13px; color: var(--text-muted); line-height: 1.6;">
-                <p>O portfólio possui contingência automática: caso o Supabase fique offline ou não esteja configurado, o site carrega instantaneamente os projetos a partir de <code>data/legacy-projects.json</code>.</p>
+                <p>O portfólio público carrega projetos publicados a partir do <strong>Cloud Firestore</strong> com fallback automático para <code>data/legacy-projects.json</code> em caso de indisponibilidade.</p>
+                <p style="margin-top: 8px; font-size: 12px; color: var(--text-subtle);">A exclusão de um projeto no Firestore não apaga automaticamente arquivos antigos no Cloudinary. Realize a limpeza periódica de arquivos órfãos diretamente no painel do Cloudinary.</p>
               </div>
 
-              <div style="padding-top: 16px; border-top: 1px solid var(--border-light);">
+              <div style="padding-top: 16px; border-top: 1px solid var(--border-light); margin-bottom: 18px;">
                 <div style="font-weight: 600; font-size: 13px; margin-bottom: 6px;">Exportar Backup Completo</div>
                 <p style="font-size: 12px; color: var(--text-subtle); margin-bottom: 12px;">
-                  Baixe todos os projetos e configurações em formato JSON.
+                  Baixe todos os projetos e categorias do Firestore em formato JSON.
                 </p>
                 <button type="button" id="btn-export-backup" class="btn btn-sm">
                   <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
@@ -571,6 +665,23 @@
                   <span>Baixar Backup JSON</span>
                 </button>
               </div>
+
+              <div style="padding-top: 16px; border-top: 1px solid var(--border-light);">
+                <div style="font-weight: 600; font-size: 13px; margin-bottom: 6px;">Importar Projetos para o Firestore (JSON / CSV)</div>
+                <p style="font-size: 12px; color: var(--text-subtle); margin-bottom: 12px;">
+                  Importação idempotente a partir de exportações JSON/CSV (ex: backup anterior ou <code>data/legacy-projects.json</code>). Projetos com o mesmo <code>slug</code> são atualizados sem duplicação e URLs de imagens antigas são preservadas.
+                </p>
+                <input type="file" id="import-backup-file" accept=".json,.csv,application/json,text/csv" style="display: none;">
+                <button type="button" id="btn-import-backup" class="btn btn-sm">
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+                    <polyline points="17 8 12 3 7 8"/>
+                    <line x1="12" y1="3" x2="12" y2="15"/>
+                  </svg>
+                  <span>Importar JSON / CSV</span>
+                </button>
+                <div id="settings-import-status" style="margin-top: 12px; padding: 10px 14px; border-radius: var(--radius-md); font-size: 12px; display: none;"></div>
+              </div>
             </div>
           </div>
         </section>
@@ -579,14 +690,7 @@
     </main>
   </div>
 
-  <!-- Shared Application Scripts -->
-  <script src="../assets/js/supabase-client.js"></script>
-  <script src="../assets/js/portfolio-data.js"></script>
-  
-  <!-- Admin Specific Modules -->
-  <script src="js/auth.js"></script>
-  <script src="js/media.js"></script>
-  <script src="js/projects.js"></script>
-  <script src="js/admin.js"></script>
+  <!-- Admin Application Entry Point (ES Module) -->
+  <script type="module" src="js/admin.js"></script>
 </body>
 </html>
